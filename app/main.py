@@ -1,7 +1,7 @@
 """FastAPI inference service. Set MODEL_PATH and TOKENIZER_PATH before startup."""
 from __future__ import annotations
 import os
-from functools import lru_cache
+from contextlib import asynccontextmanager
 import torch
 import yaml
 from fastapi import FastAPI, HTTPException
@@ -12,7 +12,6 @@ from src.tokenizer import decode, load_tokenizer
 MODEL_PATH=os.getenv("MODEL_PATH","checkpoints/ckpt_step_8000.pt")
 TOKENIZER_PATH=os.getenv("TOKENIZER_PATH","checkpoints/tokenizer.json")
 CONFIG_PATH=os.getenv("CONFIG_PATH","configs/small.yaml")
-app=FastAPI(title="SLM from Scratch",version="0.1.0")
 _model=None
 _tokenizer=None
 _block_size=None
@@ -39,11 +38,15 @@ def load_model():
     _model.load_state_dict(ckpt["model"],strict=True)
     _model.eval()
 
-@app.on_event("startup")
-def startup():
+@asynccontextmanager
+async def lifespan(_app):
     # Permit health checks before weights are mounted; generation returns 503.
     if all(os.path.isfile(p) for p in (MODEL_PATH,TOKENIZER_PATH,CONFIG_PATH)):
         load_model()
+    yield
+
+
+app=FastAPI(title="SLM from Scratch",version="0.1.0",lifespan=lifespan)
 
 @app.get("/health")
 def health():
