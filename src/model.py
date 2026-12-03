@@ -178,13 +178,20 @@ class TransformerLM(nn.Module):
         self.eval()
         cache = None
         for _ in range(max_new_tokens):
-            # At a full context, slide the window and rebuild the cache.
+            # Keep the complete generated sequence in idx. Only crop the
+            # model input to its context window; otherwise long generation
+            # would silently discard the beginning of the returned sequence.
             if idx.size(1) > self.config.block_size:
-                idx = idx[:, -self.config.block_size:]
                 cache = None
-            inp = idx if cache is None or not use_cache else idx[:, -1:]
-            logits, _, new_cache = self(inp, past_key_values=cache if use_cache else None,
-                                        use_cache=use_cache)
+            if not use_cache or cache is None:
+                inp = idx[:, -self.config.block_size:]
+            else:
+                inp = idx[:, -1:]
+            logits, _, new_cache = self(
+                inp,
+                past_key_values=cache if use_cache else None,
+                use_cache=use_cache,
+            )
             cache = new_cache
             logits = logits[:, -1, :]
             if temperature == 0:
