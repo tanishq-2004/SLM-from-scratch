@@ -69,18 +69,19 @@ def main():
                            {"params":no_decay,"weight_decay":0.0}],
                           lr=cfg["training"]["learning_rate"],
                           betas=tuple(cfg["training"].get("betas",[.9,.95])))
+    use_amp=device=="cuda"
+    amp_dtype=torch.bfloat16 if use_amp and torch.cuda.is_bf16_supported() else torch.float16
+    # Construct the scaler before loading a checkpoint so its state can be restored.
+    scaler=torch.amp.GradScaler("cuda",enabled=use_amp and amp_dtype==torch.float16)
     start=0
     if a.resume:
         ckpt=load_checkpoint(a.resume,model,opt,map_location=device,restore_rng=False,scaler=scaler)
         if ckpt.get("config",{}).get("model")!=cfg.get("model"):
             raise ValueError("checkpoint architecture/config does not match requested config")
-        start=int(ckpt["step"]); 
+        start=int(ckpt["step"])
         from src.checkpoint import restore_rng_state
         restore_rng_state(ckpt.get("rng_state"))
     if start>=cfg["training"]["max_steps"]: raise ValueError("checkpoint already reached max_steps")
-    use_amp=device=="cuda"
-    amp_dtype=torch.bfloat16 if use_amp and torch.cuda.is_bf16_supported() else torch.float16
-    scaler=torch.amp.GradScaler("cuda",enabled=use_amp and amp_dtype==torch.float16)
     log_path=os.path.join(cfg["paths"]["log_dir"],cfg["paths"].get("log_name","train.csv"))
     rows=[]
     if a.resume and os.path.isfile(log_path.replace(".csv",".json")):
