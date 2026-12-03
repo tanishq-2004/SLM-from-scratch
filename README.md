@@ -133,13 +133,26 @@ tests/           Unit and edge-case tests
 
 ## API serving
 
-After placing a compatible checkpoint and tokenizer at the configured paths, run:
+After training, run the API locally:
 
-`uvicorn app.main:app --host 0.0.0.0 --port 8000`
+```bash
+uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
 
 The service exposes `GET /health` and `POST /generate`. Set `MODEL_PATH`,
-`TOKENIZER_PATH`, and `CONFIG_PATH` to override the defaults. Docker builds a CPU image
-with `docker build -t slm-from-scratch .` and runs on port 8000.
+`TOKENIZER_PATH`, and `CONFIG_PATH` to override the defaults.
+
+Build and run the lightweight CPU-only container (mount the model artifacts because
+large checkpoints and tokenizer files are intentionally excluded from the image):
+
+```bash
+docker build -t slm-from-scratch .
+docker run --rm -p 8000:8000 \
+  -v "$PWD/checkpoints:/app/checkpoints:ro" \
+  slm-from-scratch
+```
+
+The container installs only the serving dependencies from `requirements-server.txt`.
 
 ## Limitations
 
