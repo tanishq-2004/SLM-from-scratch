@@ -77,7 +77,9 @@ def main():
     p.add_argument("--tokenizer", default=None)
     p.add_argument("--split", choices=["validation", "test"], default="test")
     p.add_argument("--max_stories", type=int, default=2000)
-    p.add_argument("--dedupe", action="store_true", help="remove train-overlap stories using data/train_story_hashes.txt")
+    p.add_argument("--dedupe", action="store_true", help="remove train-overlap stories")
+    p.add_argument("--train_hashes", default=None,
+                   help="optional path to training-story SHA-256 hashes")
     p.add_argument("--max_tokens", type=int, default=None)
     p.add_argument("--output", default="logs/corpus_eval.json")
     a = p.parse_args()
@@ -86,7 +88,9 @@ def main():
     tok = load_tokenizer(tok_path)
     if len(tok.get_vocab()) != cfg["model"]["vocab_size"]:
         raise ValueError("tokenizer vocabulary does not match model config")
-    texts, dropped, replaced = build_eval_texts(a.split, a.max_stories, a.dedupe)
+    texts, dropped, replaced = build_eval_texts(
+        a.split, a.max_stories, a.dedupe, train_hashes_path=a.train_hashes
+    )
     ids = encode_texts_to_array(lambda s: encode(tok, s), texts)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model = TransformerLM(build_model_config(cfg)).to(device)
