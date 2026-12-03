@@ -13,5 +13,12 @@ jobs:
           python-version: "3.11"
           cache: pip
       - run: python -m pip install --upgrade pip
+      # CPU-only PyTorch keeps CI installs small; users can install a CUDA
+      # build separately for GPU training.
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
       - run: pip install -r requirements.txt
       - run: python -m pytest
+      - name: CPU smoke train and resume
+        run: |
+          python -m src.train --config configs/smoke.yaml --max_steps 2
+          python -m src.train --config configs/smoke.yaml --max_steps 4 --resume checkpoints/ckpt_step_2.pt
