@@ -106,7 +106,7 @@ tests/           Unit and edge-case tests
 .github/         CI workflow
 ```
 
-## Limitations
+## API serving\n\nAfter placing a compatible checkpoint and tokenizer at the configured paths, run:\n\n`uvicorn app.main:app --host 0.0.0.0 --port 8000`\n\nThe service exposes `GET /health` and `POST /generate`. Set `MODEL_PATH`,\n`TOKENIZER_PATH`, and `CONFIG_PATH` to override the defaults. Docker builds a CPU image\nwith `docker build -t slm-from-scratch .` and runs on port 8000.\n\n## Limitations
 
 This is a small language model trained for next-token prediction, not an instruction-
 tuned assistant. The TinyStories domain is narrow; outputs can be repetitive or

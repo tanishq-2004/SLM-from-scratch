@@ -14,7 +14,7 @@ from src.tokenizer import encode, load_tokenizer
 def corpus_nll(model, tokens, block_size, device, max_tokens=None):
     """Score every next-token target once; context is reset at chunk boundaries."""
     if len(tokens) < 2: raise ValueError("evaluation corpus needs at least two tokens")
-    limit = min(len(tokens) - 1, max_tokens or len(tokens) - 1)
+    if max_tokens is not None and max_tokens < 1: raise ValueError("max_tokens must be positive")\n    limit = min(len(tokens) - 1, max_tokens if max_tokens is not None else len(tokens) - 1)
     total_nll, count = 0.0, 0
     model.eval()
     # Each chunk has up to block_size inputs and same number of shifted targets.
