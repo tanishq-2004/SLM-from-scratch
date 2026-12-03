@@ -25,7 +25,8 @@ def save_checkpoint(path, model, optimizer, step, config, extra=None, scaler=Non
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     payload = {"model": model.state_dict(), "optimizer": optimizer.state_dict(),
                "step": int(step), "config": config, "rng_state": capture_rng_state(),
-               "extra": extra or {},\n               "scaler": scaler.state_dict() if scaler is not None else None}
+               "extra": extra or {},
+               "scaler": scaler.state_dict() if scaler is not None else None}
     fd, tmp = tempfile.mkstemp(prefix=".checkpoint-", suffix=".tmp",
                                dir=os.path.dirname(os.path.abspath(path)))
     os.close(fd)
@@ -44,5 +45,7 @@ def load_checkpoint(path, model, optimizer=None, map_location="cpu", restore_rng
     if optimizer is not None:
         if "optimizer" not in ckpt: raise ValueError("checkpoint has no optimizer state")
         optimizer.load_state_dict(ckpt["optimizer"])
-    if scaler is not None and ckpt.get("scaler") is not None:\n        scaler.load_state_dict(ckpt["scaler"])\n    if restore_rng: restore_rng_state(ckpt.get("rng_state"))
+    if scaler is not None and ckpt.get("scaler") is not None:
+        scaler.load_state_dict(ckpt["scaler"])
+    if restore_rng: restore_rng_state(ckpt.get("rng_state"))
     return ckpt
