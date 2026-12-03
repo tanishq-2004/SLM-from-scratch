@@ -55,3 +55,46 @@ def test_missing_checkpoint_fails_clearly(tmp_path):
     model = torch.nn.Linear(2, 2)
     with pytest.raises(FileNotFoundError):
         load_checkpoint(str(tmp_path / "missing.pt"), model)
+
+
+def test_next_training_step_matches_after_resume(tmp_path):
+    torch.manual_seed(123)
+    model = torch.nn.Sequential(
+        torch.nn.Linear(4, 8),
+        torch.nn.Dropout(p=0.25),
+        torch.nn.Linear(8, 2),
+    )
+    optimizer = torch.optim.AdamW(model.parameters(), lr=2e-3)
+
+    def train_one_step(current_model, current_optimizer):
+        current_model.train()
+        inputs = torch.randn(6, 4)
+        targets = torch.randn(6, 2)
+        current_optimizer.zero_grad(set_to_none=True)
+        loss = torch.nn.functional.mse_loss(current_model(inputs), targets)
+        loss.backward()
+        current_optimizer.step()
+
+    train_one_step(model, optimizer)
+    checkpoint_path = tmp_path / "resume.pt"
+    save_checkpoint(str(checkpoint_path), model, optimizer, 1, {"test": True})
+
+    # Continue uninterrupted and retain the exact state after the next step.
+    train_one_step(model, optimizer)
+    expected = [parameter.detach().clone() for parameter in model.parameters()]
+
+    # Restore into newly initialized objects; checkpoint RNG must reproduce
+    # both the random minibatch and Dropout mask used by the next step.
+    resumed_model = torch.nn.Sequential(
+        torch.nn.Linear(4, 8),
+        torch.nn.Dropout(p=0.25),
+        torch.nn.Linear(8, 2),
+    )
+    resumed_optimizer = torch.optim.AdamW(resumed_model.parameters(), lr=2e-3)
+    load_checkpoint(
+        str(checkpoint_path), resumed_model, resumed_optimizer, restore_rng=True
+    )
+    train_one_step(resumed_model, resumed_optimizer)
+
+    for actual, wanted in zip(resumed_model.parameters(), expected):
+        torch.testing.assert_close(actual, wanted, rtol=0, atol=0)
