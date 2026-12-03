@@ -59,9 +59,11 @@ Use the same dataset, tokenizer, model architecture, seed, and training settings
 when resuming. Checkpoints include hashes of the tokenizer and encoded train/validation
 streams plus a configuration fingerprint; a mismatch is rejected before training
 continues. Python, NumPy, CPU Torch, CUDA, optimizer, and AMP-scaler states are restored.
+The device, GPU model, precision mode, and PyTorch version are checked on resume.
 The requested `max_steps` may be extended. When it changes, the learning-rate schedule
-is recalculated against the new total; for an identical uninterrupted trajectory, keep
-the original `max_steps`.
+is recalculated against the new total; keep the original `max_steps` to preserve the
+same schedule. Bitwise reproducibility still depends on matching software, hardware,
+and deterministic-kernel behavior.
 
 ## Evaluate and benchmark
 
