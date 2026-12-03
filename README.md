@@ -53,9 +53,13 @@ Resume from a checkpoint:
 python -m src.train --config configs/small.yaml --resume checkpoints/ckpt_step_4000.pt
 ```
 
-Use the same dataset, tokenizer, model architecture, and training configuration when
-resuming. The checkpoint restores optimizer and random-number-generator states. A
-changed maximum step count is supported; changing architecture is rejected.
+Use the same dataset, tokenizer, model architecture, seed, and training settings
+when resuming. Checkpoints include hashes of the tokenizer and encoded train/validation
+streams plus a configuration fingerprint; a mismatch is rejected before training
+continues. Python, NumPy, CPU Torch, CUDA, optimizer, and AMP-scaler states are restored.
+The requested `max_steps` may be extended. When it changes, the learning-rate schedule
+is recalculated against the new total; for an identical uninterrupted trajectory, keep
+the original `max_steps`.
 
 ## Evaluate and benchmark
 
