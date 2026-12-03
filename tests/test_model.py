@@ -44,3 +44,13 @@ def test_sinusoidal_embedding_odd_dimension():
 def test_generation_argument_validation():
     with pytest.raises(ValueError): tiny().generate(torch.ones((1,2),dtype=torch.long),2,temperature=-1)
     with pytest.raises(ValueError): tiny().generate(torch.ones((1,2),dtype=torch.long),2,top_p=0)
+
+
+def test_cached_and_uncached_generation_match_across_context_rollover():
+    torch.manual_seed(17)
+    model = tiny().eval()
+    prompt = torch.randint(0, 32, (1, 16))
+    cached = model.generate(prompt, 5, temperature=0, use_cache=True)
+    uncached = model.generate(prompt, 5, temperature=0, use_cache=False)
+    assert torch.equal(cached, uncached)
+    assert cached.shape == (1, 21)
