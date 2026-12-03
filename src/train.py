@@ -4,7 +4,7 @@ import argparse, csv, json, math, os, random, time
 import numpy as np
 import torch
 import yaml
-from src.checkpoint import load_checkpoint, save_checkpoint
+from src.checkpoint import build_resume_signature, load_checkpoint, save_checkpoint
 from src.data import download_tiny_shakespeare, encode_texts_to_array, get_batch, load_tinystories_texts
 from src.model import TransformerConfig, TransformerLM
 from src.tokenizer import encode, load_tokenizer, train_bpe_tokenizer, vocab_size_of
@@ -61,6 +61,7 @@ def main():
         full=download_tiny_shakespeare(cfg["data"]["tinyshakespeare_path"]); cut=int(.9*len(full))
         train_texts,val_texts=[full[:cut]],[full[cut:]]
     train_data=encode_texts_to_array(enc,train_texts); val_data=encode_texts_to_array(enc,val_texts)
+    resume_signature=build_resume_signature(cfg,tok_path,train_data,val_data)
     mc=TransformerConfig(**cfg["model"]); model=TransformerLM(mc).to(device)
     decay,no_decay=[],[]
     for _,param in model.named_parameters():
@@ -109,7 +110,12 @@ def main():
             print(json.dumps(row))
         if (step+1)%cfg["training"]["checkpoint_interval"]==0 or step==cfg["training"]["max_steps"]-1:
             path=os.path.join(cfg["paths"]["checkpoint_dir"],"ckpt_step_{}.pt".format(step+1))
-            save_checkpoint(path,model,opt,step+1,cfg,{"amp_dtype":str(amp_dtype),"device":device},scaler=scaler)
+            save_checkpoint(
+                path, model, opt, step + 1, cfg,
+                {"amp_dtype": str(amp_dtype), "device": device,
+                 "resume_signature": resume_signature},
+                scaler=scaler,
+            )
             print("saved",path)
     print("Training complete: {} steps on {}".format(cfg["training"]["max_steps"]-start,device))
 
