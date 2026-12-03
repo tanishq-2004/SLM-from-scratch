@@ -11,7 +11,7 @@ dependencies = ["torch>=2.4", "tokenizers>=0.20", "datasets>=2.20", "pyyaml>=6.0
 
 [project.optional-dependencies]
 server = ["fastapi>=0.110", "uvicorn>=0.29"]
-dev = ["pytest>=8.0"]
+dev = ["pytest>=8.0", "ruff>=0.6"]
 
 [tool.setuptools.packages.find]
 where = ["."]
