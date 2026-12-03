@@ -14,7 +14,8 @@ from src.tokenizer import encode, load_tokenizer
 def corpus_nll(model, tokens, block_size, device, max_tokens=None):
     """Score every next-token target once; context is reset at chunk boundaries."""
     if len(tokens) < 2: raise ValueError("evaluation corpus needs at least two tokens")
-    if max_tokens is not None and max_tokens < 1: raise ValueError("max_tokens must be positive")\n    limit = min(len(tokens) - 1, max_tokens if max_tokens is not None else len(tokens) - 1)
+    if max_tokens is not None and max_tokens < 1: raise ValueError("max_tokens must be positive")
+    limit = min(len(tokens) - 1, max_tokens if max_tokens is not None else len(tokens) - 1)
     total_nll, count = 0.0, 0
     model.eval()
     # Each chunk has up to block_size inputs and same number of shifted targets.
@@ -75,7 +76,8 @@ def main():
     p.add_argument("--checkpoint", required=True)
     p.add_argument("--tokenizer", default=None)
     p.add_argument("--split", choices=["validation", "test"], default="test")
-    p.add_argument("--max_stories", type=int, default=2000)\n    p.add_argument("--dedupe", action="store_true", help="remove train-overlap stories using data/train_story_hashes.txt")
+    p.add_argument("--max_stories", type=int, default=2000)
+    p.add_argument("--dedupe", action="store_true", help="remove train-overlap stories using data/train_story_hashes.txt")
     p.add_argument("--max_tokens", type=int, default=None)
     p.add_argument("--output", default="logs/corpus_eval.json")
     a = p.parse_args()
@@ -92,7 +94,9 @@ def main():
     model.load_state_dict(ckpt["model"], strict=True)
     result = corpus_nll(model, ids, cfg["model"]["block_size"], device, a.max_tokens)
     result.update({"split": a.split, "stories": len(texts), "checkpoint": a.checkpoint,
-                   "device": device, "deduped": a.dedupe, "dropped_train_overlap": dropped,\n                   "replacement_stories": replaced,\n                   "method": "non-overlapping fixed context chunks; no context carry between chunks"})
+                   "device": device, "deduped": a.dedupe, "dropped_train_overlap": dropped,
+                   "replacement_stories": replaced,
+                   "method": "non-overlapping fixed context chunks; no context carry between chunks"})
     os.makedirs(os.path.dirname(os.path.abspath(a.output)), exist_ok=True)
     with open(a.output, "w", encoding="utf-8") as f: json.dump(result, f, indent=2)
     print(json.dumps(result, indent=2))
