@@ -21,11 +21,11 @@ def restore_rng_state(state):
     if torch.cuda.is_available() and "cuda" in state:
         torch.cuda.set_rng_state_all(state["cuda"])
 
-def save_checkpoint(path, model, optimizer, step, config, extra=None):
+def save_checkpoint(path, model, optimizer, step, config, extra=None, scaler=None):
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     payload = {"model": model.state_dict(), "optimizer": optimizer.state_dict(),
                "step": int(step), "config": config, "rng_state": capture_rng_state(),
-               "extra": extra or {}}
+               "extra": extra or {},\n               "scaler": scaler.state_dict() if scaler is not None else None}
     fd, tmp = tempfile.mkstemp(prefix=".checkpoint-", suffix=".tmp",
                                dir=os.path.dirname(os.path.abspath(path)))
     os.close(fd)
@@ -35,7 +35,7 @@ def save_checkpoint(path, model, optimizer, step, config, extra=None):
     finally:
         if os.path.exists(tmp): os.remove(tmp)
 
-def load_checkpoint(path, model, optimizer=None, map_location="cpu", restore_rng=True):
+def load_checkpoint(path, model, optimizer=None, map_location="cpu", restore_rng=True, scaler=None):
     if not os.path.isfile(path): raise FileNotFoundError(path)
     ckpt = torch.load(path, map_location=map_location, weights_only=False)
     if "model" not in ckpt or "step" not in ckpt:
@@ -44,5 +44,5 @@ def load_checkpoint(path, model, optimizer=None, map_location="cpu", restore_rng
     if optimizer is not None:
         if "optimizer" not in ckpt: raise ValueError("checkpoint has no optimizer state")
         optimizer.load_state_dict(ckpt["optimizer"])
-    if restore_rng: restore_rng_state(ckpt.get("rng_state"))
+    if scaler is not None and ckpt.get("scaler") is not None:\n        scaler.load_state_dict(ckpt["scaler"])\n    if restore_rng: restore_rng_state(ckpt.get("rng_state"))
     return ckpt

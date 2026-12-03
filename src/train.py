@@ -71,7 +71,7 @@ def main():
                           betas=tuple(cfg["training"].get("betas",[.9,.95])))
     start=0
     if a.resume:
-        ckpt=load_checkpoint(a.resume,model,opt,map_location=device,restore_rng=False)
+        ckpt=load_checkpoint(a.resume,model,opt,map_location=device,restore_rng=False,scaler=scaler)
         if ckpt.get("config",{}).get("model")!=cfg.get("model"):
             raise ValueError("checkpoint architecture/config does not match requested config")
         start=int(ckpt["step"]); 
@@ -108,7 +108,7 @@ def main():
             print(json.dumps(row))
         if (step+1)%cfg["training"]["checkpoint_interval"]==0 or step==cfg["training"]["max_steps"]-1:
             path=os.path.join(cfg["paths"]["checkpoint_dir"],"ckpt_step_{}.pt".format(step+1))
-            save_checkpoint(path,model,opt,step+1,cfg,{"amp_dtype":str(amp_dtype),"device":device})
+            save_checkpoint(path,model,opt,step+1,cfg,{"amp_dtype":str(amp_dtype),"device":device},scaler=scaler)
             print("saved",path)
     print("Training complete: {} steps on {}".format(cfg["training"]["max_steps"]-start,device))
 
