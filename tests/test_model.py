@@ -54,3 +54,19 @@ def test_cached_and_uncached_generation_match_across_context_rollover():
     uncached = model.generate(prompt, 5, temperature=0, use_cache=False)
     assert torch.equal(cached, uncached)
     assert cached.shape == (1, 21)
+
+
+@pytest.mark.parametrize("token_id", [-1, 32])
+def test_cpu_forward_rejects_token_ids_outside_vocabulary(token_id):
+    model = tiny()
+    inputs = torch.tensor([[token_id]], dtype=torch.long)
+    with pytest.raises(ValueError, match="token ID outside"):
+        model(inputs)
+
+
+def test_forward_rejects_empty_sequence_and_wrong_token_dtype():
+    model = tiny()
+    with pytest.raises(ValueError, match="non-empty"):
+        model(torch.empty((1, 0), dtype=torch.long))
+    with pytest.raises(TypeError, match="torch.long"):
+        model(torch.ones((1, 3), dtype=torch.float32))
