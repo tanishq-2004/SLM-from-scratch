@@ -5,7 +5,10 @@
 1. Install dependencies and run the CPU smoke test first.
 2. Train with `configs/small.yaml` on a documented GPU/runtime.
 3. Keep the checkpoint, tokenizer, config, console log, and environment versions together.
-4. Run `src.evaluate` on a held-out split and preserve the JSON output.
+4. Run `python build_train_hashes.py` to fingerprint the exact 200,000-story
+   training subset, then run `src.evaluate --dedupe` on the held-out split and
+   preserve the JSON output. This replaces exact train-overlap stories with unused
+   stories from the same official validation partition.
 5. Run `src.benchmark` with a fixed prompt and generation length.
 
 ## Reporting rules
