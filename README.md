@@ -88,6 +88,13 @@ reproduced by this new repository. The original project also recorded 10 passing
 checks and a data-overlap audit. Re-run the commands above and save their JSON outputs
 before presenting new metrics as reproduced results.
 
+**Ablation caveat:** the historical variants were compared at the same number of
+optimizer steps, not at matched token or compute budgets. A context-512 run processes
+more tokens per step than a context-256 run, so the reported 13.2% perplexity difference
+is an observed result under that training setup, not an isolated causal estimate of
+context length. A rigorous architecture comparison should control tokens or wall-clock
+compute and repeat runs across seeds.
+
 ## Repository layout
 
 ```
