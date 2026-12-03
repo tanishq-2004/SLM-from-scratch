@@ -9,6 +9,14 @@ description = "A compact decoder-only Transformer language model built in PyTorc
 requires-python = ">=3.10"
 dependencies = ["torch>=2.4", "tokenizers>=0.20", "datasets>=2.20", "pyyaml>=6.0", "numpy>=1.26"]
 
+[project.optional-dependencies]
+server = ["fastapi>=0.110", "uvicorn>=0.29"]
+dev = ["pytest>=8.0"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*", "app*"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
