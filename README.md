@@ -1,5 +1,7 @@
 # Small Language Model from Scratch
 
+[![CI](https://github.com/tanishq-2004/SLM-from-scratch/actions/workflows/tests.yml/badge.svg)](https://github.com/tanishq-2004/SLM-from-scratch/actions/workflows/tests.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 A decoder-only GPT-style Transformer implemented directly in PyTorch: custom causal
 multi-head self-attention, pre-LayerNorm residual blocks, GELU feed-forward layers,
 learned or sinusoidal positions, tied token embeddings, and autoregressive KV-cache
