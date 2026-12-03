@@ -98,3 +98,44 @@ def test_next_training_step_matches_after_resume(tmp_path):
 
     for actual, wanted in zip(resumed_model.parameters(), expected):
         torch.testing.assert_close(actual, wanted, rtol=0, atol=0)
+
+
+def test_resume_signature_detects_changed_data_and_tokenizer(tmp_path):
+    from src.checkpoint import build_resume_signature
+
+    tokenizer_path = tmp_path / "tokenizer.json"
+    tokenizer_path.write_text('{"vocab": 1}', encoding="utf-8")
+    config = {
+        "seed": 42,
+        "model": {"vocab_size": 16, "block_size": 8},
+        "data": {"dataset": "toy", "max_train_stories": 10},
+        "training": {"max_steps": 10, "learning_rate": 1e-3, "batch_size": 2},
+    }
+    train_tokens = np.arange(32, dtype=np.int64)
+    val_tokens = np.arange(16, dtype=np.int64)
+
+    initial = build_resume_signature(
+        config, str(tokenizer_path), train_tokens, val_tokens
+    )
+
+    # Extending the planned run is supported; the data trajectory inputs
+    # and all hyperparameters other than max_steps remain the same.
+    extended_config = {
+        **config,
+        "training": {**config["training"], "max_steps": 20},
+    }
+    extended = build_resume_signature(
+        extended_config, str(tokenizer_path), train_tokens, val_tokens
+    )
+    assert initial == extended
+
+    changed_data = build_resume_signature(
+        config, str(tokenizer_path), train_tokens + 1, val_tokens
+    )
+    assert changed_data != initial
+
+    tokenizer_path.write_text('{"vocab": 2}', encoding="utf-8")
+    changed_tokenizer = build_resume_signature(
+        config, str(tokenizer_path), train_tokens, val_tokens
+    )
+    assert changed_tokenizer != initial
