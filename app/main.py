@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from src.model import TransformerConfig, TransformerLM
 from src.tokenizer import decode, load_tokenizer
 
-MODEL_PATH=os.getenv("MODEL_PATH","checkpoints/ckpt_step_8000.pt")
+MODEL_PATH=os.getenv("MODEL_PATH","checkpoints/model_inference.pt")
 TOKENIZER_PATH=os.getenv("TOKENIZER_PATH","checkpoints/tokenizer.json")
 CONFIG_PATH=os.getenv("CONFIG_PATH","configs/small.yaml")
 _model=None
@@ -34,7 +34,11 @@ def load_model():
         raise ValueError("tokenizer vocabulary does not match model config")
     _block_size=cfg["model"]["block_size"]
     _model=TransformerLM(TransformerConfig(**cfg["model"]))
-    ckpt=torch.load(MODEL_PATH,map_location="cpu",weights_only=False)
+    ckpt=torch.load(MODEL_PATH,map_location="cpu",weights_only=True)
+    if ckpt.get("format_version") != 1:
+        raise ValueError("unsupported inference artifact; export it with python -m src.export")
+    if ckpt.get("config",{}).get("model") != cfg["model"]:
+        raise ValueError("inference artifact architecture does not match CONFIG_PATH")
     _model.load_state_dict(ckpt["model"],strict=True)
     _model.eval()
 
