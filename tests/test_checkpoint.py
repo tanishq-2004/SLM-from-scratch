@@ -16,6 +16,7 @@ def test_checkpoint_restores_model_optimizer_and_rng(tmp_path):
     optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3)
     path = tmp_path / "checkpoint.pt"
     save_checkpoint(str(path), model, optimizer, 7, {"model": {"width": 3}})
+    saved_parameters = [parameter.detach().clone() for parameter in model.parameters()]
 
     expected_python = random.random()
     expected_numpy = np.random.random()
@@ -37,9 +38,8 @@ def test_checkpoint_restores_model_optimizer_and_rng(tmp_path):
 
     assert checkpoint["step"] == 7
     assert checkpoint["config"]["model"]["width"] == 3
-    for actual, expected in zip(restored_model.parameters(), model.parameters()):
-        # The live model was deliberately modified after saving.
-        assert not torch.equal(actual, expected)
+    for actual, expected in zip(restored_model.parameters(), saved_parameters):
+        torch.testing.assert_close(actual, expected)
 
     assert random.random() == expected_python
     assert np.random.random() == expected_numpy
