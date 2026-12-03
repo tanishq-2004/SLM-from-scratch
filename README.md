@@ -125,6 +125,7 @@ src/
   tokenizer.py   Byte-level BPE training and encoding
   data.py        Dataset loading and batch sampling
   checkpoint.py  Atomic checkpointing and RNG state
+  export.py      Compact weights-only inference export
   train.py       Training loop
   evaluate.py    Deterministic corpus-level perplexity
   benchmark.py   KV-cache performance benchmark
@@ -138,11 +139,17 @@ tests/           Unit and edge-case tests
 
 ## API serving
 
-After training, run the API locally:
+Export the training checkpoint without optimizer or RNG state, then run the API:
 
 ```bash
+python -m src.export --checkpoint checkpoints/ckpt_step_8000.pt
 uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
+
+The API uses a weights-only inference artifact and loads it with PyTorch's
+`weights_only=True` option. The exporter reads a trusted training checkpoint and
+writes `checkpoints/model_inference.pt`, which is smaller and contains only model
+weights, config, format version, and training step.
 
 The service exposes `GET /health` and `POST /generate`. Set `MODEL_PATH`,
 `TOKENIZER_PATH`, and `CONFIG_PATH` to override the defaults.
