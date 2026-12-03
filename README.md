@@ -69,6 +69,19 @@ python -m src.benchmark --config configs/small.yaml \\
   --warmup 2 --repeats 5 --output logs/kv_benchmark.json
 ```
 
+Generate text from the trained checkpoint:
+
+```bash
+python -m src.generate --config configs/small.yaml \
+  --checkpoint checkpoints/ckpt_step_8000.pt \
+  --prompt "Once upon a time" --max_new_tokens 80 \
+  --temperature 0.8 --top_k 50 --seed 42
+```
+
+Set `--temperature 0` for greedy decoding, `--top_k 0` to disable top-k,
+and pass `--top_p 0.9` to enable nucleus sampling. The command validates
+the checkpoint architecture and tokenizer vocabulary against the config.
+
 The corpus evaluator scores every next-token target once, in non-overlapping chunks of
 the configured context length. This is a deterministic corpus metric, not the random
 batch estimate used during training. The benchmark compares identical greedy decoding
