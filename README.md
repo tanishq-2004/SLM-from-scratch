@@ -123,6 +123,7 @@ src/
   train.py       Training loop
   evaluate.py    Deterministic corpus-level perplexity
   benchmark.py   KV-cache performance benchmark
+  generate.py    Validated command-line generation
 configs/
   smoke.yaml     Small CPU smoke test
   small.yaml     Full TinyStories configuration
