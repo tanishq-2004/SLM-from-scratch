@@ -22,3 +22,17 @@ jobs:
         run: |
           python -m src.train --config configs/smoke.yaml --max_steps 2
           python -m src.train --config configs/smoke.yaml --max_steps 4 --resume checkpoints/ckpt_step_2.pt
+          python -m src.generate --config configs/smoke.yaml --checkpoint checkpoints/ckpt_step_4.pt --prompt "Once upon a time" --max_new_tokens 8 --temperature 0
+          python -m src.benchmark --config configs/smoke.yaml --checkpoint checkpoints/ckpt_step_4.pt --new_tokens 8 --warmup 1 --repeats 2 --output logs/smoke_benchmark.json
+      - name: Build and health-check CPU API container
+        run: |
+          docker build -t slm-from-scratch:ci .
+          docker run -d --name slm-api-ci -p 8000:8000 slm-from-scratch:ci
+          for attempt in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8000/health; then
+              break
+            fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8000/health | grep -q '"status":"ok"'
+          docker rm -f slm-api-ci
