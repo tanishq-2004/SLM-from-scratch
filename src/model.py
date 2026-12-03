@@ -133,8 +133,12 @@ class TransformerLM(nn.Module):
             raise ValueError("idx must have shape (batch, non-empty sequence)")
         if idx.dtype != torch.long:
             raise TypeError("idx must contain torch.long token IDs")
-        if idx.min().item() < 0 or idx.max().item() >= self.config.vocab_size:
-            raise ValueError("token ID outside configured vocabulary")
+        # Inspect values explicitly on CPU. Calling .item() on CUDA tensors
+        # synchronizes the device, so let the embedding kernel validate GPU
+        # indices instead of forcing two host/device syncs per training batch.
+        if idx.device.type == "cpu":
+            if idx.numel() and (idx.min().item() < 0 or idx.max().item() >= self.config.vocab_size):
+                raise ValueError("token ID outside configured vocabulary")
         past_len = 0
         if past_key_values is not None and past_key_values[0] is not None:
             past_len = past_key_values[0][0].size(2)
