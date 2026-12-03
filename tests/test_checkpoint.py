@@ -14,6 +14,10 @@ def test_checkpoint_restores_model_optimizer_and_rng(tmp_path):
 
     model = torch.nn.Linear(3, 2)
     optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3)
+    loss = model(torch.ones(2, 3)).square().mean()
+    loss.backward()
+    optimizer.step()
+    optimizer.zero_grad(set_to_none=True)
     path = tmp_path / "checkpoint.pt"
     save_checkpoint(str(path), model, optimizer, 7, {"model": {"width": 3}})
     saved_parameters = [parameter.detach().clone() for parameter in model.parameters()]
@@ -38,6 +42,7 @@ def test_checkpoint_restores_model_optimizer_and_rng(tmp_path):
 
     assert checkpoint["step"] == 7
     assert checkpoint["config"]["model"]["width"] == 3
+    assert restored_optimizer.state
     for actual, expected in zip(restored_model.parameters(), saved_parameters):
         torch.testing.assert_close(actual, expected)
 
