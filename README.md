@@ -64,8 +64,9 @@ the original `max_steps`.
 ## Evaluate and benchmark
 
 ```bash
+python build_train_hashes.py
 python -m src.evaluate --config configs/small.yaml \\
-  --checkpoint checkpoints/ckpt_step_8000.pt --split test \\
+  --checkpoint checkpoints/ckpt_step_8000.pt --split test --dedupe \\
   --output logs/test_corpus_eval.json
 
 python -m src.benchmark --config configs/small.yaml \\
