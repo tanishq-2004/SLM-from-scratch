@@ -74,11 +74,44 @@ def main():
     amp_dtype=torch.bfloat16 if use_amp and torch.cuda.is_bf16_supported() else torch.float16
     # Construct the scaler before loading a checkpoint so its state can be restored.
     scaler=torch.amp.GradScaler("cuda",enabled=use_amp and amp_dtype==torch.float16)
+    runtime_signature = {
+        "device": device,
+        "amp_dtype": str(amp_dtype),
+        "torch_version": str(torch.__version__),
+    }
+    if use_amp:
+        properties = torch.cuda.get_device_properties(0)
+        runtime_signature["gpu_name"] = properties.name
+        runtime_signature["compute_capability"] = [
+            properties.major, properties.minor
+        ]
     start=0
     if a.resume:
         ckpt=load_checkpoint(a.resume,model,opt,map_location=device,restore_rng=False,scaler=scaler)
         if ckpt.get("config",{}).get("model")!=cfg.get("model"):
             raise ValueError("checkpoint architecture/config does not match requested config")
+        extra = ckpt.get("extra", {})
+        if extra.get("resume_signature") != resume_signature:
+            raise ValueError(
+                "checkpoint data/tokenizer/training fingerprint mismatch; "
+                "resume with the same seed, dataset, tokenizer, model, and "
+                "training settings (max_steps may be extended)"
+            )
+        saved_runtime = extra.get("runtime_signature")
+        if saved_runtime is not None:
+            runtime_matches = saved_runtime == runtime_signature
+        else:
+            # Backward compatibility with checkpoints created before runtime
+            # metadata was added, while still checking device and precision.
+            runtime_matches = (
+                extra.get("device") == device
+                and extra.get("amp_dtype") == str(amp_dtype)
+            )
+        if not runtime_matches:
+            raise ValueError(
+                "checkpoint runtime mismatch; resume with the same device, "
+                "GPU model, precision mode, and PyTorch version"
+            )
         start=int(ckpt["step"])
         from src.checkpoint import restore_rng_state
         restore_rng_state(ckpt.get("rng_state"))
@@ -113,7 +146,8 @@ def main():
             save_checkpoint(
                 path, model, opt, step + 1, cfg,
                 {"amp_dtype": str(amp_dtype), "device": device,
-                 "resume_signature": resume_signature},
+                 "resume_signature": resume_signature,
+                 "runtime_signature": runtime_signature},
                 scaler=scaler,
             )
             print("saved",path)
