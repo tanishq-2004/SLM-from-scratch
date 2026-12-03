@@ -1,6 +1,6 @@
 # Small Language Model from Scratch
 
-[![CI](https://github.com/tanishq-2004/SLM-from-scratch/actions/workflows/tests.yml/badge.svg)](https://github.com/tanishq-2004/SLM-from-scratch/actions/workflows/tests.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![CI](https://github.com/tanishq-2004/SLM-from-scratch/actions/workflows/tests.yml/badge.svg)](https://github.com/tanishq-2004/SLM-from-scratch/actions/workflows/tests.yml) [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/tanishq-2004/SLM-from-scratch/blob/main/notebooks/colab_training.ipynb) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 A decoder-only GPT-style Transformer implemented directly in PyTorch: custom causal
 multi-head self-attention, pre-LayerNorm residual blocks, GELU feed-forward layers,
@@ -25,7 +25,7 @@ The original repository is preserved unchanged.
 
 ## Quick start
 
-Python 3.10+ is recommended.
+Python 3.10+ is recommended. For a hosted GPU workflow that saves checkpoints to Google Drive, open the [Colab training notebook](notebooks/colab_training.ipynb).
 
 ```bash
 python -m venv .venv
@@ -134,6 +134,7 @@ configs/
   smoke.yaml     Small CPU smoke test
   small.yaml     Full TinyStories configuration
 tests/           Unit and edge-case tests
+notebooks/       Colab training and evaluation workflow
 .github/         CI workflow
 ```
 
