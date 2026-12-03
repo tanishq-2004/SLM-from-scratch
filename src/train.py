@@ -7,7 +7,7 @@ import yaml
 from src.checkpoint import build_resume_signature, load_checkpoint, save_checkpoint
 from src.data import download_tiny_shakespeare, encode_texts_to_array, get_batch, load_tinystories_texts
 from src.model import TransformerConfig, TransformerLM
-from src.tokenizer import encode, load_tokenizer, train_bpe_tokenizer, vocab_size_of
+from src.tokenizer import encode, load_tokenizer, train_bpe_tokenizer
 
 def seed_everything(seed):
     random.seed(seed); np.random.seed(seed); torch.manual_seed(seed)
