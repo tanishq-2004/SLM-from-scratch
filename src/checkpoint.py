@@ -1,10 +1,57 @@
 """Atomic, reproducible checkpoint save/load utilities."""
 from __future__ import annotations
+import hashlib
+import json
 import os
 import random
 import tempfile
+
 import numpy as np
 import torch
+
+def _sha256_array(values):
+    """Hash a contiguous NumPy array without making a second full-size copy."""
+    array = np.asarray(values)
+    if not array.flags.c_contiguous:
+        array = np.ascontiguousarray(array)
+    return hashlib.sha256(memoryview(array).cast("B")).hexdigest()
+
+
+def _sha256_file(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def build_resume_signature(config, tokenizer_path, train_tokens, val_tokens):
+    """Fingerprint all inputs that must remain fixed when resuming training.
+
+    max_steps is intentionally excluded so a run can be extended. All other
+    training settings, dataset settings, model settings, tokenized corpora,
+    seed, and tokenizer bytes must match.
+    """
+    training_config = {
+        key: value for key, value in config["training"].items()
+        if key != "max_steps"
+    }
+    stable_config = {
+        "seed": config.get("seed", 42),
+        "model": config["model"],
+        "data": config["data"],
+        "training": training_config,
+    }
+    config_bytes = json.dumps(
+        stable_config, sort_keys=True, separators=(",", ":"), default=str
+    ).encode("utf-8")
+    return {
+        "config_sha256": hashlib.sha256(config_bytes).hexdigest(),
+        "tokenizer_sha256": _sha256_file(tokenizer_path),
+        "train_tokens_sha256": _sha256_array(train_tokens),
+        "val_tokens_sha256": _sha256_array(val_tokens),
+    }
+
 
 def capture_rng_state():
     state = {"python": random.getstate(), "numpy": np.random.get_state(),
