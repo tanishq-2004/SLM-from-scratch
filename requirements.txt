@@ -6,3 +6,5 @@ numpy>=1.26
 pytest>=8.0
 fastapi>=0.110
 uvicorn>=0.29
+
+ruff>=0.6
