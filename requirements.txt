@@ -1,0 +1,6 @@
+torch>=2.4
+tokenizers>=0.20
+datasets>=2.20
+pyyaml>=6.0
+numpy>=1.26
+pytest>=8.0

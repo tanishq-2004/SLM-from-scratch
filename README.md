@@ -1,14 +1,119 @@
 # Small Language Model from Scratch
 
-A compact decoder-only Transformer language model implemented in PyTorch, trained on TinyStories, with a reproducible training, evaluation, benchmarking, and serving workflow.
+A decoder-only GPT-style Transformer implemented directly in PyTorch: custom causal
+multi-head self-attention, pre-LayerNorm residual blocks, GELU feed-forward layers,
+learned or sinusoidal positions, tied token embeddings, and autoregressive KV-cache
+decoding. The tokenizer is byte-level BPE using the Hugging Face `tokenizers` library;
+the language model itself does not use a pretrained model or `nn.Transformer`.
 
-> This repository is the rebuilt, engineering-focused continuation of the original
-> [transformer-from-scratch](https://github.com/tanishq-2004/transformer-from-scratch).
-> The original repository is preserved unchanged.
+This is a clean engineering continuation of
+[the original repository](https://github.com/tanishq-2004/transformer-from-scratch).
+The original repository is preserved unchanged.
 
-## Status
+## What is included
 
-The initial codebase is being migrated and hardened. Historical training metrics from
-the original project are documented separately from benchmarks rerun against this
-repository. No metric is claimed as newly reproduced until its command and output are
-recorded here.
+- Training pipeline with AdamW, warmup/cosine learning-rate schedule, gradient clipping,
+  mixed precision selected for the available CUDA device, and atomic checkpoints.
+- Checkpoints preserve Python, NumPy, CPU Torch, and CUDA RNG states for resumable runs.
+- Deterministic token-weighted held-out perplexity evaluator.
+- KV-cache vs no-cache greedy decoding benchmark with warmups, synchronization, and
+  repeated measurements.
+- Input/config validation, unit tests for causal masking and cache equivalence, and CI.
+- CPU smoke-test configuration using Tiny Shakespeare; full configuration uses TinyStories.
+
+## Quick start
+
+Python 3.10+ is recommended.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\\Scripts\\activate
+pip install -r requirements.txt
+python -m pytest
+python -m src.train --config configs/smoke.yaml
+```
+
+The smoke run downloads Tiny Shakespeare, trains a small model, and writes checkpoints
+under `checkpoints/`. The first run requires an internet connection. Training outputs,
+datasets, tokenizers, and checkpoints are intentionally excluded from Git.
+
+## Full TinyStories training
+
+```bash
+python -m src.train --config configs/small.yaml
+```
+
+The default full run uses 200,000 TinyStories training examples, 8,000 steps, an 8,000
+token vocabulary, and a 6-layer / 6-head / 384-dimensional model. GPU memory and run time
+depend on the hardware. Start with the smoke config before allocating GPU time.
+
+Resume from a checkpoint:
+
+```bash
+python -m src.train --config configs/small.yaml --resume checkpoints/ckpt_step_4000.pt
+```
+
+Use the same dataset, tokenizer, model architecture, and training configuration when
+resuming. The checkpoint restores optimizer and random-number-generator states. A
+changed maximum step count is supported; changing architecture is rejected.
+
+## Evaluate and benchmark
+
+```bash
+python -m src.evaluate --config configs/small.yaml \\
+  --checkpoint checkpoints/ckpt_step_8000.pt --split test \\
+  --output logs/test_corpus_eval.json
+
+python -m src.benchmark --config configs/small.yaml \\
+  --checkpoint checkpoints/ckpt_step_8000.pt --new_tokens 100 \\
+  --warmup 2 --repeats 5 --output logs/kv_benchmark.json
+```
+
+The corpus evaluator scores every next-token target once, in non-overlapping chunks of
+the configured context length. This is a deterministic corpus metric, not the random
+batch estimate used during training. The benchmark compares identical greedy decoding
+with KV caching enabled and disabled. CUDA timings synchronize around each measurement;
+CPU results are reported when CUDA is unavailable. Do not compare measurements across
+different devices or generation settings as if they were controlled.
+
+## Historical results from the original repository
+
+The source project recorded a 13,792,128-parameter model, 8,000 training steps on a
+200,000-story TinyStories subset, and a reported 6.32 perplexity on a 2,000-story
+deduplicated held-out test subset. Seven documented ablations reported 7.54 validation
+perplexity at context length 512 versus 8.69 for the context-256 baseline.
+
+These are **historical results from the original repository**, not results freshly
+reproduced by this new repository. The original project also recorded 10 passing
+checks and a data-overlap audit. Re-run the commands above and save their JSON outputs
+before presenting new metrics as reproduced results.
+
+## Repository layout
+
+```
+src/
+  model.py       Transformer architecture and generation
+  tokenizer.py   Byte-level BPE training and encoding
+  data.py        Dataset loading and batch sampling
+  checkpoint.py  Atomic checkpointing and RNG state
+  train.py       Training loop
+  evaluate.py    Deterministic corpus-level perplexity
+  benchmark.py   KV-cache performance benchmark
+configs/
+  smoke.yaml     Small CPU smoke test
+  small.yaml     Full TinyStories configuration
+tests/           Unit and edge-case tests
+.github/         CI workflow
+```
+
+## Limitations
+
+This is a small language model trained for next-token prediction, not an instruction-
+tuned assistant. The TinyStories domain is narrow; outputs can be repetitive or
+grammatically imperfect. The model has no retrieval, tool use, alignment, or factual
+guarantees. Training data licensing and intended use should be reviewed before
+redistribution of trained weights.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

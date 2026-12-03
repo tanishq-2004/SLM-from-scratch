@@ -1,0 +1,32 @@
+seed: 42
+model:
+  vocab_size: 1000
+  block_size: 128
+  n_layer: 2
+  n_head: 2
+  n_embd: 128
+  dropout: 0.0
+  pos_type: learned
+  bias: false
+data:
+  dataset: tinyshakespeare
+  max_train_stories: null
+  max_val_stories: null
+  tinyshakespeare_path: data/tinyshakespeare.txt
+training:
+  batch_size: 16
+  max_steps: 50
+  learning_rate: 0.001
+  min_lr: 0.0001
+  betas: [0.9, 0.95]
+  weight_decay: 0.0
+  warmup_steps: 10
+  grad_clip: 1.0
+  eval_interval: 25
+  eval_iters: 10
+  checkpoint_interval: 50
+paths:
+  tokenizer: checkpoints/smoke_tokenizer.json
+  checkpoint_dir: checkpoints
+  log_dir: logs
+  log_name: smoke_log.csv
